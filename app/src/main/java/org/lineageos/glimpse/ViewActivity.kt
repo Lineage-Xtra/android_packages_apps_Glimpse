@@ -136,6 +136,17 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
     private var lastProcessedMedia: Media? = null
 
     // Contracts
+    private val editUriContract =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+            if (it.resultCode == RESULT_OK) {
+                lastProcessedMedia?.let { media ->
+                    startActivity(Intent.createChooser(buildEditIntent(media), null))
+                }
+            }
+
+            lastProcessedMedia = null
+        }
+
     private val deleteUriContract =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
             val succeeded = it.resultCode != RESULT_CANCELED
@@ -400,12 +411,8 @@ class ViewActivity : AppCompatActivity(R.layout.activity_view) {
         adjustButton.setOnClickListener {
             viewModel.displayedMedia.value?.let {
                 dismissKeyguardAndRun {
-                    startActivity(
-                        Intent.createChooser(
-                            buildEditIntent(it),
-                            null
-                        )
-                    )
+                    lastProcessedMedia = it
+                    editUriContract.launch(contentResolver.createWriteRequest(it.uri))
                 }
             }
         }
